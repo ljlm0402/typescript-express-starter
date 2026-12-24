@@ -171,6 +171,8 @@ For Drizzle, configure `DATABASE_URL`, prepare PostgreSQL, and run `npm run db:m
 
 Authentication and user routes are mounted under `/api/v1/auth` and `/api/v1/users`; the root URL is not a landing page.
 
+[Test a background job across Express restarts](test/forecast/) with the default template. The test discards the POST response and checks the result in a new process.
+
 ## 📂 Generated Project Structure
 
 When you create a new project, the CLI generates this structure:
