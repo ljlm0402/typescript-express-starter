@@ -57,8 +57,13 @@ server-side and check CSRF on cookie-authenticated POSTs. The demo uses one
 synthetic plan. The default users repository resets on restart, so real
 owners and approved revisions need durable application records.
 
-POST and GET use `/api/v1/forecast`. After a lost reply use GET for the
-same plan. A changed stock count under that revision returns 409. Approve
-a new revision for new input. A 503 can mean the original queue is missing
-or unreadable. Check it before retrying. Keep `forecast-worker/` on one
-private, persistent disk outside `src` and `dist`.
+Use the revision you reviewed in the URL, e.g. `POST /api/v1/forecast/winter-1`.
+Give each approval its own public label of 1–80 ASCII letters, digits,
+underscores or hyphens. After a lost reply, GET that same URL from the
+original account. If the plan has moved on to `spring-2`, the old URL returns
+409 for both requests. The check confirms the old tab left the new plan
+unqueued. Changing stock under the same revision also returns 409.
+
+Review new input before submitting a new revision. A 503 can mean the
+original queue is missing or unreadable. Check it before retrying. Keep
+`forecast-worker/` on one private, persistent disk outside `src` and `dist`.

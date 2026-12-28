@@ -14,7 +14,7 @@ async function main(action) {
     await once(server, 'listening');
     const { address, port } = server.address();
     assert.equal(address, '127.0.0.1');
-    const path = '/api/v1/forecast';
+    const path = `/api/v1/forecast/${encodeURIComponent(plan.revision)}`;
     const url = `http://${address}:${port}${path}`;
     if (action === 'save') {
       const saved = await fetch(url, { method: 'POST' });
@@ -35,6 +35,22 @@ async function main(action) {
     const changed = await fetch(url);
     assert.equal(changed.status, 409);
     assert.deepEqual(await changed.json(), { error: 'conflict' });
+
+    // An old tab must neither read nor submit the newly approved revision.
+    approved = { ...plan, revision: 'spring-2' };
+    for (const method of ['GET', 'POST']) {
+      const stale = await fetch(url, { method });
+      assert.equal(stale.status, 409);
+      assert.deepEqual(await stale.json(), { error: 'conflict' });
+    }
+    const fresh = await fetch(new URL(approved.revision, url));
+    assert.equal(fresh.status, 503);
+    assert.deepEqual(await fresh.json(), { error: 'unknown' });
+
+    approved = { ...plan, revision: '..' };
+    const invalid = await fetch(url, { method: 'POST' });
+    assert.equal(invalid.status, 422);
+    await invalid.body.cancel();
 
     approved = { ...plan, owner: 'other' };
     const other = await fetch(url);

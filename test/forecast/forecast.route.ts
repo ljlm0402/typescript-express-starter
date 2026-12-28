@@ -13,7 +13,7 @@ type Plan = { owner: string; revision: string; stock: number };
 export function forecastRoute(loadPlan: (req: Request) => Promise<Plan | null>): Routes {
   const router = Router();
 
-  router.route('/').post(handle).get(handle);
+  router.route('/:revision').post(handle).get(handle);
 
   async function handle(req: Request, res: Response) {
     res.set('Cache-Control', 'private, no-store');
@@ -21,8 +21,18 @@ export function forecastRoute(loadPlan: (req: Request) => Promise<Plan | null>):
     if (!plan) return res.sendStatus(403);
 
     const { owner, revision, stock } = plan;
-    if (!owner || !revision || !Number.isInteger(stock) || stock < 0 || stock > 10_000) {
+    if (
+      !owner ||
+      !/^[A-Za-z0-9_-]{1,80}$/.test(revision) ||
+      !Number.isInteger(stock) ||
+      stock < 0 ||
+      stock > 10_000
+    ) {
       return res.sendStatus(422);
+    }
+
+    if (req.params.revision !== revision) {
+      return res.status(409).json({ error: 'conflict' });
     }
 
     const id = createHash('sha256')
@@ -39,7 +49,7 @@ export function forecastRoute(loadPlan: (req: Request) => Promise<Plan | null>):
     const { status } = receipt;
     if (save) {
       return res
-        .location(req.baseUrl)
+        .location(`${req.baseUrl}/${encodeURIComponent(revision)}`)
         .status(status === 'pending' ? 202 : 200)
         .json({ id, status });
     }
